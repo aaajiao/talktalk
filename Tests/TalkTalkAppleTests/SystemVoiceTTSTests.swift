@@ -70,19 +70,22 @@ import TalkTalkCore
             b.frameLength = frames
             return b
         }
-        let (stream, cont) = AsyncThrowingStream<TTSChunk, any Error>.makeStream()
-        let state = SystemVoiceTTS.RenderState(job: 1, out: format, cont: cont)
-        let sound = try buffer(4800), empty = try buffer(0)
-        await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
-            state.onDone = { done.resume() }
-            state.consume(sound, stopped: false)
-            state.consume(empty, stopped: false)
-            state.consume(sound, stopped: false)
-            state.synthesizerFinished()
+        func frames(_ buffers: [AVAudioPCMBuffer]) async -> Int {
+            let (stream, cont) = AsyncThrowingStream<TTSChunk, any Error>.makeStream()
+            let state = SystemVoiceTTS.RenderState(job: 1, out: format, cont: cont)
+            await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+                state.onDone = { done.resume() }
+                for b in buffers { state.consume(b, stopped: false) }
+                state.synthesizerFinished()
+            }
+            #expect(state.error == nil)
+            return withExtendedLifetime(stream) { state.frames }
         }
-        #expect(state.error == nil)
-        #expect(state.frames == 9600)
-        withExtendedLifetime(stream) {}
+        // Compared with the same audio without the gap: the converter holds back part of a block.
+        let sound = try buffer(4800), empty = try buffer(0)
+        let whole = await frames([sound, sound])
+        #expect(whole > 4800)
+        #expect(await frames([sound, empty, sound]) == whole)
     }
 
     @Test func noConditioning() async {
