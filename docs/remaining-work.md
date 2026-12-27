@@ -4,7 +4,7 @@
 
 - 来源：2026-12-27 的全部上游依赖核查，范围是 Sparkle、CPython、Python 包、模型、OpenAI 接口、macOS 27.3 和 GitHub 设置。
 - 应用：
-  - Sparkle 2.10.1 → 2.11.1，修复三个已公布的安全问题。新增 `SURequireFeedBundleIdentifier`，更新清单带 `sparkle:bundleIdentifier`；`SUAllowsPackageUpdates` 关闭安装包形式的更新。
+  - Sparkle 2.10.1 → 2.11.1，处理三个已公布的安全公告（两个由新版修复，一个还要配合下面的设置）。新增 `SURequireFeedBundleIdentifier`，更新清单带 `sparkle:bundleIdentifier`；`SUAllowsPackageUpdates` 关闭安装包形式的更新。
   - macOS 27.3 的 `AVSpeechSynthesizer.write` 不再发送结尾的空缓冲，系统声音的译音每句多等 12–17 s 后按超时失败。现在以 `didFinish` 结束；空缓冲只在之后 2 s 没有新音频时才算结束，因为 macOS 27 的长句中间也会出现空缓冲。这个问题不是 1.0.25 的改动引起的，1.0.24 用的是同一段代码，没有打开正式应用复现。用自己的声音合成不经过这里。
   - 下载被服务器限流（402、429）时单独说明；OpenAI 的 `api_key_spend_limit_exceeded` 归为额度问题；引导第 1 步点过右⌥ 的“允许…”后说明怎样手动添加。
 - 运行环境：CPython 3.14.10 → 3.14.11，transformers 5.27.1、urllib3 2.8.1、filelock 4.7.0，mlx-audio 0.6.8 改装 PyPI wheel。模型、引擎 API 和配方不变。旧运行环境继续可用，设置里显示“可更新”。CPython 和全部 wheel 下载核对完才替换，失败或取消时原环境不变。
