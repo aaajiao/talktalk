@@ -45,7 +45,7 @@ case "\${1:-}" in
     case "\${2:-}" in
       venv) [ -f "$work/venv_sleep" ] && /bin/sleep 2
             /bin/mkdir -p "\$3/bin"; /bin/cp "\$0" "\$3/bin/python3"; /bin/chmod +x "\$3/bin/python3"; exit 0 ;;
-      pip) exit 0 ;;
+      pip) [ "\$3" = download ] && [ -f "$work/pip_download_fail" ] && exit 1; exit 0 ;;
     esac ;;
   -c) exit 0 ;;
   *smoke_engine.py) printf '%s\\n' "\$@" > "$work/smoke_args"
@@ -424,6 +424,13 @@ inst --update-runtime && no "runtime update rejects a damaged preserved model" |
   && /usr/bin/grep -q 'repair speech resources first' "$work/err" \
   && ok "damaged preserved model stops a runtime update before mutation" || no "runtime update damaged model state"
 /bin/mv "$work/asr-config" "$eng/models/Fake-ASR@222222222222/config.json"
+: > "$work/pip_download_fail"
+inst --update-runtime && no "failed package download stops a runtime update" || ok "failed package download stops a runtime update"
+/bin/rm -f "$work/pip_download_fail"
+[ "$(tt_sha256 "$eng/install.json")" = "$record_before" ] && [ ! -e "$eng/install.json.prev" ] \
+  && /usr/bin/grep -q "^lock=$lock_a " "$eng/venv/.talktalk-venv" \
+  && /usr/bin/grep -q 'could not download and verify the engine packages' "$work/err" && inst --check \
+  && ok "failed package download leaves the previous runtime usable" || no "failed package download state"
 roles_before="$(/usr/bin/jq -cS .roles "$eng/install.json")"
 models_before="$(/usr/bin/jq -cS .models "$eng/install.json")"
 inst --update-runtime --json-progress \

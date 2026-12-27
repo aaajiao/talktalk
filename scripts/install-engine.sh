@@ -14,7 +14,7 @@
 #
 # Layout: $TALKTALK_ENGINE_HOME (default ~/Library/Application Support/TalkTalk/engine)
 #   python/  venv/  models/<repo-name>@<rev12>/ (+ .talktalk-verified)  warmup/  install.json  .lock
-# Network: github.com (CPython, mlx-audio tarball), pypi.org + files.pythonhosted.org, huggingface.co.
+# Network: github.com (CPython), pypi.org + files.pythonhosted.org, huggingface.co.
 # Never reads ~/.readread or .../ReadRead; never touches the Keychain or OpenAI.
 set -euo pipefail
 umask 077
@@ -145,8 +145,9 @@ release_lock() {
 }
 
 on_signal() { tt_log "interrupted; re-run to resume"; tt_event error message "interrupted"; release_lock; exit 130; }
+on_exit() { [ -z "${PY_STAGE:-}" ] || /bin/rm -rf "$PY_STAGE"; release_lock; }
 trap on_signal INT TERM HUP
-trap release_lock EXIT
+trap on_exit EXIT
 
 mark_prev() {
   # First change of this run: install.json -> install.json.prev (its presence means "unfinished").
@@ -164,31 +165,64 @@ python_ok() {
   return 0
 }
 
-install_python() {
-  if python_ok; then tt_log "python: ok"; return 0; fi
+# ---- runtime download, then replacement
+# prefetch_runtime runs before mark_prev and before python/ or venv/ is touched: a failed or
+# cancelled download leaves the installed runtime and install.json as they were, so the app can
+# keep using it. install_python and install_venv then work from the downloaded files only.
+PY_STAGE="$ENGINE_HOME/.python.tmp-$$"
+WHEELS="$BUILD_CACHE/wheels"
+
+run_pip() {
+  # run_pip <python3> <pip arguments...>
+  local py="$1"; shift
+  /usr/bin/env "PIP_CACHE_DIR=$BUILD_CACHE/pip" PIP_DISABLE_PIP_VERSION_CHECK=1 PIP_NO_INPUT=1 PYTHONNOUSERSITE=1 \
+    "$py" -I -B -m pip "$@" >&2
+}
+
+prefetch_runtime() {
+  local have_python=0
+  if python_ok; then have_python=1; fi
+  if [ "$have_python" = 1 ] && venv_ok; then return 0; fi
+  local py="$PY_DIR/bin/python3" lock="$ENGINE_SRC/requirements-engine.lock" blk="$ENGINE_SRC/requirements-build.lock"
+  [ "$(tt_sha256 "$lock")" = "$TT_LOCK_SHA256" ] || tt_die "requirements-engine.lock does not match TT_LOCK_SHA256"
+  [ "$(tt_sha256 "$blk")" = "$TT_BUILD_LOCK_SHA256" ] || tt_die "requirements-build.lock does not match TT_BUILD_LOCK_SHA256"
+  if [ "$have_python" = 0 ]; then stage_python; py="$PY_STAGE/python/bin/python3"; fi
+  if venv_ok; then return 0; fi
+  tt_event step step "packages" "done" 0 count 1
+  /bin/mkdir -p "$WHEELS"
+  run_pip "$py" download --quiet --require-hashes --no-deps --only-binary :all: -d "$WHEELS" -r "$blk" -r "$lock" \
+    || tt_die "could not download and verify the engine packages"
+  tt_event step step "packages" "done" 1 count 1
+}
+
+stage_python() {
   tt_event step step "python" "done" 0 count 1
-  local tarball="$BUILD_CACHE/$TT_PY_ASSET" stage
+  local tarball="$BUILD_CACHE/$TT_PY_ASSET"
   /bin/mkdir -p "$BUILD_CACHE"
   if [ "$CURL_PROTO_OK" = "1" ]; then
     tt_download "$PY_URL" "$tarball" "$TT_PY_SIZE" "$TT_PY_SHA256" "python"
   else
     tt_download_test "$PY_URL" "$tarball" "$TT_PY_SIZE" "$TT_PY_SHA256" "python"
   fi
-  stage="$ENGINE_HOME/.python.tmp-$$"
-  /bin/rm -rf "$stage"; /bin/mkdir -p "$stage"
-  /usr/bin/tar -xzf "$tarball" -C "$stage"
-  [ -x "$stage/python/bin/python3" ] || tt_die "unexpected CPython archive layout"
+  /bin/rm -rf "$PY_STAGE"; /bin/mkdir -p "$PY_STAGE"
+  /usr/bin/tar -xzf "$tarball" -C "$PY_STAGE"
+  [ -x "$PY_STAGE/python/bin/python3" ] || tt_die "unexpected CPython archive layout"
   # Manifest is built outside the tree it describes, then moved in (it must not list itself).
-  tt_manifest_build "$stage/python" > "$stage/manifest"
-  /bin/mv "$stage/manifest" "$stage/python/.talktalk-manifest"
-  python_stamp > "$stage/python/.talktalk-python"
+  tt_manifest_build "$PY_STAGE/python" > "$PY_STAGE/manifest"
+  /bin/mv "$PY_STAGE/manifest" "$PY_STAGE/python/.talktalk-manifest"
+  python_stamp > "$PY_STAGE/python/.talktalk-python"
+  : > "$PY_STAGE/python/.talktalk-owned"
+}
+
+install_python() {
+  if python_ok; then tt_log "python: ok"; return 0; fi
+  [ -d "$PY_STAGE/python" ] || tt_die "internal error: the CPython download is missing"
   if [ -e "$PY_DIR" ]; then
     [ -f "$PY_DIR/.talktalk-python" ] || [ -f "$PY_DIR/.talktalk-owned" ] || tt_die "$PY_DIR exists but was not created by this installer"
     /bin/rm -rf "$PY_DIR"
   fi
-  : > "$stage/python/.talktalk-owned"
-  /bin/mv "$stage/python" "$PY_DIR"
-  /bin/rm -rf "$stage"
+  /bin/mv "$PY_STAGE/python" "$PY_DIR"
+  /bin/rm -rf "$PY_STAGE"
   tt_event step step "python" "done" 1 count 1
   tt_log "python: installed $TT_PY_VERSION"
 }
@@ -200,8 +234,6 @@ venv_ok() {
 install_venv() {
   if venv_ok; then tt_log "venv: ok"; return 0; fi
   local lock="$ENGINE_SRC/requirements-engine.lock" blk="$ENGINE_SRC/requirements-build.lock"
-  [ "$(tt_sha256 "$lock")" = "$TT_LOCK_SHA256" ] || tt_die "requirements-engine.lock does not match TT_LOCK_SHA256"
-  [ "$(tt_sha256 "$blk")" = "$TT_BUILD_LOCK_SHA256" ] || tt_die "requirements-build.lock does not match TT_BUILD_LOCK_SHA256"
   tt_event step step "venv" "done" 0 count 3
   if [ -e "$VENV_DIR" ]; then
     [ -f "$VENV_DIR/.talktalk-owned" ] || tt_die "$VENV_DIR exists but was not created by this installer"
@@ -211,20 +243,17 @@ install_venv() {
   /bin/mkdir -p "$VENV_DIR"
   : > "$VENV_DIR/.talktalk-owned"
   "$PY_DIR/bin/python3" -I -B -m venv "$VENV_DIR"
-  local pipenv="PIP_CACHE_DIR=$BUILD_CACHE/pip PIP_DISABLE_PIP_VERSION_CHECK=1 PIP_NO_INPUT=1 PYTHONNOUSERSITE=1"
   tt_event step step "venv" "done" 1 count 3
-  # shellcheck disable=SC2086  # pipenv is a deliberate list of VAR=value words for env(1)
-  /usr/bin/env $pipenv "$VENV_DIR/bin/python3" -I -B -m pip install --quiet --require-hashes --no-deps --only-binary :all: -r "$blk" >&2 \
+  # Only the files prefetch_runtime downloaded; pip checks every hash again.
+  run_pip "$VENV_DIR/bin/python3" install --quiet --no-index --find-links "$WHEELS" --require-hashes --no-deps --only-binary :all: -r "$blk" \
     || tt_die "pip failed on requirements-build.lock"
   tt_event step step "venv" "done" 2 count 3
-  # mlx-audio is a commit tarball (sdist); everything else must be a wheel.
-  # shellcheck disable=SC2086
-  /usr/bin/env $pipenv "$VENV_DIR/bin/python3" -I -B -m pip install --quiet --require-hashes --no-deps --no-build-isolation \
-      --only-binary :all: --no-binary mlx-audio -r "$lock" >&2 \
+  run_pip "$VENV_DIR/bin/python3" install --quiet --no-index --find-links "$WHEELS" --require-hashes --no-deps --only-binary :all: -r "$lock" \
     || tt_die "pip failed on requirements-engine.lock"
   "$VENV_DIR/bin/python3" -I -B -c 'import mlx.core, mlx_audio, transformers, numpy; print("venv imports ok")' >&2 \
     || tt_die "venv import check failed"
   venv_stamp > "$VENV_DIR/.talktalk-venv"
+  /bin/rm -rf "$WHEELS"
   tt_event step step "venv" "done" 3 count 3
   tt_log "venv: installed from requirements-engine.lock"
 }
@@ -347,7 +376,7 @@ role_key() {
 need_bytes_for() {
   local total=0 k
   python_ok || total=$((total + TT_PY_SIZE * 5))
-  venv_ok || total=$((total + 900000000))
+  venv_ok || total=$((total + 900000000))   # venv about 500 MB, plus the downloaded wheels and pip cache
   for k in "$@"; do total=$((total + $(model_missing_bytes "$k"))); done
   printf '%d' "$total"
 }
@@ -491,6 +520,7 @@ do_additive_install() {
   fi
   # Recognition never requires space for TTS weights or repairs the TTS role.
   if [ "$scope" = "recognition" ]; then check_space "$asr"; else check_space "$tts" ${asr:+"$asr"}; fi
+  [ "$runtime_reused" = "1" ] || prefetch_runtime
   mark_prev
   if [ "$runtime_reused" = "0" ]; then install_python; install_venv; fi
   [ -z "$asr" ] || prepare_additive_model asr "$asr"
@@ -528,6 +558,7 @@ do_update_runtime() {
   validate_preserved_roles "" quick
   prof="$(matching_profile "$ADDED_ROLES" "$(printf '%s' "$previous" | /usr/bin/jq -r '.profile // empty')")"
   check_space
+  prefetch_runtime
   mark_prev
   install_python
   install_venv
@@ -569,6 +600,7 @@ do_install() {
   acquire_lock
   # shellcheck disable=SC2086  # word-split list of model keys
   check_space $models
+  prefetch_runtime
   mark_prev
   install_python
   install_venv

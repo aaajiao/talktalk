@@ -37,7 +37,6 @@ check_environment() {
   "$dev_bin" -I -B - "$dev_python" "$dev_venv" "$TT_PY_VERSION" "$dev_lock" "$dev_build_lock" <<'PY'
 import importlib.metadata as metadata
 import importlib.util
-import json
 from pathlib import Path
 import re
 import sys
@@ -51,17 +50,11 @@ if Path(sys.prefix).resolve() != venv or Path(sys.base_prefix).resolve() != base
 for filename in sys.argv[4:]:
     for line in Path(filename).read_text(encoding="utf-8").splitlines():
         pinned = re.match(r"^([A-Za-z0-9_.-]+)==([^\s;\\]+)", line)
-        direct = re.match(r"^([A-Za-z0-9_.-]+) @ (\S+)", line)
         try:
             if pinned:
                 name, version = pinned.groups()
                 if metadata.version(name) != version:
                     raise SystemExit(f"project dependency differs from lock: {name}=={version}")
-            elif direct:
-                name, url = direct.groups()
-                source = json.loads(metadata.distribution(name).read_text("direct_url.json") or "{}")
-                if source.get("url") != url:
-                    raise SystemExit(f"project dependency differs from pinned source: {name}")
         except metadata.PackageNotFoundError as error:
             raise SystemExit(f"missing project dependency: {error.name}") from None
 if importlib.util.find_spec("sounddevice") is not None:
@@ -121,8 +114,7 @@ if [ -e "$dev_venv" ]; then /bin/rm -rf "$dev_venv"; fi
 "$dev_python/bin/python3" -I -B -m venv "$dev_venv"
 export PIP_CACHE_DIR="$dev_cache/pip" PIP_DISABLE_PIP_VERSION_CHECK=1 PIP_NO_INPUT=1 PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1
 "$dev_bin" -I -B -m pip install --require-hashes --no-deps --only-binary :all: -r "$dev_build_lock"
-"$dev_bin" -I -B -m pip install --require-hashes --no-deps --no-build-isolation \
-  --only-binary :all: --no-binary mlx-audio -r "$dev_lock"
+"$dev_bin" -I -B -m pip install --require-hashes --no-deps --only-binary :all: -r "$dev_lock"
 "$dev_bin" -I -B -c 'import mlx.core, mlx_audio, transformers, numpy; print("development imports ok")'
 venv_stamp > "$dev_venv/.talktalk-dev-venv"
 check_environment || tt_die "project environment verification failed; rerun $here/setup-dev-python.sh"

@@ -2,15 +2,15 @@
 // check.sh fails when this file and versions.sh disagree.
 
 public enum EnginePins {
-    public static let appVersion = "1.0.24"
+    public static let appVersion = "1.0.25"
     public static let appBuild = "101"
     public static let engineAPI = 2
     public static let engineRecipe = 1
-    public static let pythonVersion = "3.14.10"
-    public static let pythonRelease = "20261026"
+    public static let pythonVersion = "3.14.11"
+    public static let pythonRelease = "20261215"
     public static let mlxAudioCommit = "db4b2e736a52dcf877384629412fb281f42f262d"
-    public static let lockSHA256 = "07350ccade4ea8f1a17b5055a260ce150bc388533ade767d6359fcfb447947e6"
-    public static let lockCompat: [String] = ["07350ccade4ea8f1a17b5055a260ce150bc388533ade767d6359fcfb447947e6", "349c6c6ca785f6e2717caba43f4bdf336c42264c9a442468205bcc62e925cdd7"]
+    public static let lockSHA256 = "c76c0ad912d81d16ef620df403922d85248b0a5f45369f1477152d26ab65b7d8"
+    public static let lockCompat: [String] = ["c76c0ad912d81d16ef620df403922d85248b0a5f45369f1477152d26ab65b7d8", "07350ccade4ea8f1a17b5055a260ce150bc388533ade767d6359fcfb447947e6", "349c6c6ca785f6e2717caba43f4bdf336c42264c9a442468205bcc62e925cdd7"]
     public static let runtimeFlavours: [String] = ["main"]
 
     public struct Model: Sendable, Equatable {

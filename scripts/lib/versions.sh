@@ -5,24 +5,26 @@
 # then run scripts/gen-pins.sh (check.sh fails when EnginePins.swift is out of sync).
 
 # Application identity; independent of engine API/recipe and model revisions.
-TT_APP_VERSION="1.0.24"
+TT_APP_VERSION="1.0.25"
 TT_APP_BUILD="101"
 
 # Standalone CPython (astral-sh/python-build-standalone). Size and sha256 checked against the
-# GitHub release asset digest on 2026-11-07; dedicated, ordinary (GIL) CPython build.
-TT_PY_VERSION="3.14.10"; TT_PY_RELEASE="20261026"
+# GitHub release asset digest on 2026-12-27; dedicated, ordinary (GIL) CPython build.
+TT_PY_VERSION="3.14.11"; TT_PY_RELEASE="20261215"
 TT_PY_ASSET="cpython-${TT_PY_VERSION}+${TT_PY_RELEASE}-aarch64-apple-darwin-install_only.tar.gz"
 TT_PY_URL="https://github.com/astral-sh/python-build-standalone/releases/download/${TT_PY_RELEASE}/cpython-${TT_PY_VERSION}%2B${TT_PY_RELEASE}-aarch64-apple-darwin-install_only.tar.gz"
-TT_PY_SIZE=26891793; TT_PY_SHA256="30a18bcb9ab75e485b4bf4e5d783dde165571e7e42c56dff47a2d2c5345183a4"
+TT_PY_SIZE=24283713; TT_PY_SHA256="1484d8e95022ead98930a7adb668a33f318c23e99ac148b416d8b9c31f37fcd9"
 
 TT_ENGINE_RECIPE=1        # bump when the way python/ or venv/ is built changes (invalidates them)
 TT_ENGINE_API=2           # engine wire protocol (§4.4); v2 removed /v1/mt*
 # mlx-audio: tag v0.6.8 (commit db4b2e7), which contains #1096 and #1117; the former pin f65753b
-# (v0.6.4 + #1117) is its ancestor. Must match the URL in engine/requirements-engine.in.
+# (v0.6.4 + #1117) is its ancestor. Installed as the PyPI wheel; the version must match
+# engine/requirements-engine.in, and lock-deps.sh checks that the tag still names this commit.
+TT_MLX_AUDIO_VERSION="0.6.8"
 TT_MLX_AUDIO_COMMIT="db4b2e736a52dcf877384629412fb281f42f262d"
-TT_LOCK_SHA256="07350ccade4ea8f1a17b5055a260ce150bc388533ade767d6359fcfb447947e6"
-TT_BUILD_LOCK_SHA256="b1361fb1b329fa4c6973a983539168c102ef2397cd207ec03b5bfcbf5b1bb8a8"   # setuptools + wheel for the mlx-audio sdist (--no-build-isolation)
-TT_LOCK_COMPAT="07350ccade4ea8f1a17b5055a260ce150bc388533ade767d6359fcfb447947e6 349c6c6ca785f6e2717caba43f4bdf336c42264c9a442468205bcc62e925cdd7"   # lock sha256s the bundled engine code can run on (current first, then previous: mlx-audio 0.6.4+f65753b)
+TT_LOCK_SHA256="c76c0ad912d81d16ef620df403922d85248b0a5f45369f1477152d26ab65b7d8"
+TT_BUILD_LOCK_SHA256="b1361fb1b329fa4c6973a983539168c102ef2397cd207ec03b5bfcbf5b1bb8a8"   # setuptools + wheel (part of the recorded runtime identity)
+TT_LOCK_COMPAT="c76c0ad912d81d16ef620df403922d85248b0a5f45369f1477152d26ab65b7d8 07350ccade4ea8f1a17b5055a260ce150bc388533ade767d6359fcfb447947e6 349c6c6ca785f6e2717caba43f4bdf336c42264c9a442468205bcc62e925cdd7"   # lock sha256s the bundled engine code can run on (current first, then previous: 1.0.22–1.0.24; mlx-audio 0.6.4+f65753b)
 TT_RUNTIME_FLAVOURS="main"   # reserved: "alt-tts" (§7.6), not installed in v1
 
 TT_MODELS="tts-qwen3-1.7b-base-8bit tts-qwen3-0.6b-base-8bit tts-ming3-0.5b-bf16 asr-qwen3-0.6b-8bit asr-qwen3-1.7b-8bit"   # no MT (§16 decision 12)

@@ -1,9 +1,14 @@
 # talktalk-engine runtime requirements (source of truth; compile with scripts/lock-deps.sh).
-# mlx-audio is pinned to the v0.6.8 tag commit (same commit as TT_MLX_AUDIO_COMMIT in versions.sh);
-# it contains #1096 and #1117, which the former pin f65753b carried on top of v0.6.4
-# (GitHub compare f65753b...v0.6.8 on 2026-11-24: ahead 253, behind 0).
+# mlx-audio is the PyPI release of the v0.6.8 tag (TT_MLX_AUDIO_VERSION and TT_MLX_AUDIO_COMMIT in
+# versions.sh). Its wheel holds the same Python sources as the commit tarball pinned before 1.0.25
+# (compared 2026-12-27). Do not move past 0.6.8 without a review: 0.6.9 and later bundle
+# hunyuanvideo_foley code under a Tencent licence that excludes the EU, the UK and South Korea, and
+# decode Ming in bfloat16 instead of float32.
 mlx==0.32.4
 mlx-metal==0.32.4
-mlx-audio @ https://github.com/Neywa-Labs/mlx-audio/archive/db4b2e736a52dcf877384629412fb281f42f262d.tar.gz
-transformers==5.20.2
+mlx-audio==0.6.8
+transformers==5.27.1
 numpy==2.4.3
+# Security floors for transitive packages (lock-deps.sh otherwise keeps the pins already locked).
+filelock>=4.3.0
+urllib3>=2.8.1
