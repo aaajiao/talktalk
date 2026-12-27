@@ -14,7 +14,7 @@ machine. See [licensing notes](docs/decisions/licensing.md) and the
 |---|---|---|
 | CPython 3.14 (python-build-standalone) | github.com/astral-sh/python-build-standalone | PSF-2.0 (+ notices inside the distribution) |
 | mlx, mlx-metal | PyPI | MIT |
-| mlx-audio (pinned commit) | github.com/Neywa-Labs/mlx-audio | MIT |
+| mlx-audio 0.6.8 | PyPI, source at github.com/Neywa-Labs/mlx-audio | MIT |
 | transformers | PyPI | Apache-2.0 |
 | numpy | PyPI | BSD-3-Clause |
 | other locked Python packages | PyPI, see `engine/requirements-engine.lock` | per package (METADATA), checked by `check-licenses.sh` against the installed engine venv |

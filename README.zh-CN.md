@@ -29,13 +29,17 @@ TalkTalk 是一个原生 macOS 菜单栏应用。语音识别和语音合成在�
 
 **[下载 TalkTalk 1.0.24 构建 101（macOS arm64 ZIP）](https://github.com/aaajiao/talktalk/releases/download/v1.0.24/TalkTalk-1.0.24-macOS-arm64.zip)** · [版本说明](https://github.com/aaajiao/talktalk/releases/tag/v1.0.24)
 
-解压后将 `TalkTalk.app` 拖入“应用程序”，从 Finder 打开。该包使用 **ad-hoc 本地签名，尚无 Developer ID 签名及 Apple 公证**；首次打开时 macOS 可能显示安全提示或阻止启动，请确认下载来源后按系统提示处理。
+解压后将 `TalkTalk.app` 拖入“应用程序”，从 Finder 打开。该包使用 **ad-hoc 本地签名，尚无 Developer ID 签名及 Apple 公证**，macOS 会阻止首次启动。确认下载来源后：
 
-从 1.0.18 起，可在菜单栏菜单或 **设置 › 通用 › 应用更新** 点击“检查更新…”。更新清单和安装包由 GitHub 提供并经过签名验证，由你确认下载及重启。正在同传、录音或维护时会等待；1.0.17 及更早版本需先手动安装一次带更新器的版本。
+1. 先打开一次 TalkTalk，在提示中点“完成”。
+2. 打开 **系统设置 › 隐私与安全性**，在“安全性”一栏点 TalkTalk 旁的“仍要打开”。这个按钮在尝试打开后约一小时内显示。
+3. 再点“仍要打开”，输入登录密码。
+
+从 1.0.18 起，可在菜单栏菜单或 **设置 › 通用 › 应用更新** 点击“检查更新…”。更新清单和安装包由 GitHub 提供并经过签名验证，由你确认下载及重启。正在同传、录音或维护时会等待；1.0.17 及更早版本需先手动安装一次带更新器的版本。更新后首次使用 OpenAI 翻译时，macOS 可能再次询问能否读取钥匙串中的 API key，输入登录密码并选“始终允许”即可。
 
 首次设置：
 
-1. 按首次引导授权，配置需要的语音资源。Apple 语音资源的中文和英语必选，德语和法语按需勾选。会议和电话还需要安装 **TalkTalk Mic** 虚拟麦克风；只看视频可走仅收听引导。
+1. 按首次引导授权，配置需要的语音资源。Apple 语音资源的中文和英语必选，德语和法语按需勾选。会议和电话还需要安装 **TalkTalk Mic** 虚拟麦克风；只看视频可走仅收听引导。右 ⌥ 快捷键需要“输入监控”权限；系统设置的列表里没有 TalkTalk 时，点“+”从“应用程序”中添加，再重开 TalkTalk。
 2. App 按需安装私有 Python 环境和本地模型，**无需自行安装系统 Python 或 Homebrew**。会议／电话的默认模型文件约 **4.1 GB**，另需运行环境空间；后续升级会复用兼容的运行时和已下载模型。
 3. 在 **设置 › 使用场景** 选择会议、电话或视频，设置对应的应用与语言。会议／电话应用的输入需选择 **TalkTalk Mic**，或按引导跟随由 TalkTalk 管理的系统默认输入。
 4. 如需云端文字翻译，填写自己的 OpenAI API key；使用 Apple 本地翻译前，需安装相应语言资源。
@@ -91,7 +95,7 @@ scripts/build-app.sh release
 
 正式应用生成在 `build/TalkTalk.app`。打包脚本会自动递增构建号，正式发布版本号单独维护；本地构建不等于已发布的 GitHub Release。
 
-当前私有运行时使用 **CPython 3.14.10**。App 包含引擎代码与安装器，解释器和依赖由 App 安装到专用目录，虚拟环境不读取系统 Python 包。开发环境使用仓库内 `.venv`，解释器固定在 `.build/dev-python`，与 App 共用模型 pins 和依赖锁文件；检查与打包前请先运行 setup。
+当前私有运行时使用 **CPython 3.14.11**。App 包含引擎代码与安装器，解释器和依赖由 App 安装到专用目录，虚拟环境不读取系统 Python 包。开发环境使用仓库内 `.venv`，解释器固定在 `.build/dev-python`，与 App 共用模型 pins 和依赖锁文件；检查与打包前请先运行 setup。
 
 `scripts/check.sh` 为每次检查创建独立临时目录并自动清理。Swift 文件夹具使用 `@Suite(.temporaryFiles)` 与 `TestTemporaryDirectory.make(prefix:)`，Python 使用 `TemporaryDirectory`；清理仅针对测试创建的文件。常规检查不替代真实麦克风、驱动、云端和通话验收。
 
