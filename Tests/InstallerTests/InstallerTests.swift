@@ -103,6 +103,8 @@ struct InstallerTests {
         p.apply(.download(file: "b", have: 5, total: 20, verified: false))
         #expect(p.step == "model" && p.model == "m" && p.stepDone == 1 && p.stepCount == 4)
         #expect(p.file == "b" && p.fileHave == 5 && p.fileTotal == 20 && p.verifiedBytes == 10)
+        p.apply(.step(name: "packages", model: nil, done: 0, count: 1))
+        #expect(p.file == nil && p.fileTotal == 0 && p.verifiedBytes == 10)
     }
 
     // MARK: runs

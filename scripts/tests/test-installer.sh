@@ -44,7 +44,7 @@ case "\${1:-}" in
   -m)
     case "\${2:-}" in
       venv) [ -f "$work/venv_sleep" ] && /bin/sleep 2
-            /bin/mkdir -p "\$3/bin"; /bin/cp "\$0" "\$3/bin/python3"; /bin/chmod +x "\$3/bin/python3"; exit 0 ;;
+            /bin/mkdir -p "\$3/bin"; /bin/ln -s "\$0" "\$3/bin/python3"; exit 0 ;;
       pip) [ "\$3" = download ] && [ -f "$work/pip_download_fail" ] && exit 1; exit 0 ;;
     esac ;;
   -c) exit 0 ;;
@@ -461,6 +461,11 @@ inst --profile compact16 && inst --update-runtime \
   && [ "$(/usr/bin/jq -c '.roles | keys' "$eng/install.json")" = '["tts"]' ] \
   && /usr/bin/grep -q '^--tts$' "$work/smoke_args" && ! /usr/bin/grep -q '^--asr$' "$work/smoke_args" \
   && ok "runtime update of an Apple-recognition install smokes only its TTS" || no "TTS-only runtime update"
+# A repair killed while python/ was being replaced: the venv is current, so no packages are needed.
+/bin/rm -rf "$eng/python"; /bin/mv "$eng/install.json" "$eng/install.json.prev"; : > "$work/pip_download_fail"
+inst && [ -x "$eng/venv/bin/python3" ] && /usr/bin/grep -q 'venv: ok' "$work/err" \
+  && ok "repair of a lost python/ keeps the current venv without a package download" || no "lost python repair"
+/bin/rm -f "$work/pip_download_fail"
 inst --profile standard
 inst --remove-model fake-ming
 
