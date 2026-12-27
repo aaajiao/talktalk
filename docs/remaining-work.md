@@ -1,6 +1,6 @@
 # 当前状态与剩余工作
 
-**2026-12-27 1.0.25（构建 102）待发布：上游依赖更新；更新清单绑定应用；运行环境先下载再替换；修复 macOS 27.3 系统声音译音超时。**
+**2026-12-27 1.0.25（构建 103）待发布：上游依赖更新；更新清单绑定应用；运行环境先下载再替换；修复 macOS 27.3 系统声音译音超时。**
 
 - 来源：2026-12-27 的全部上游依赖核查，范围是 Sparkle、CPython、Python 包、模型、OpenAI 接口、macOS 27.3 和 GitHub 设置。
 - 应用：
@@ -14,7 +14,7 @@
 - 安全公告：`scripts/check-advisories.py` 命中一条，GHSA-gcjm-h3jh-p2vc（中等，影响范围写“All”）。它说的是 `.pkg`、`.mpkg` 更新只验签名、不拦降级；TalkTalk 只发布应用 ZIP，不受影响；公告的缓解办法（`SURequireSignedFeed`、`SURequireFeedBundleIdentifier`）都已启用，另设 `SUAllowsPackageUpdates` 为 false，拒绝安装包形式的更新。范围写“All”，以后每次检查都会列出它。Python 包没有命中。
 - 验证（开发 Mac，macOS 27.3.1，Xcode 27.3）：
   - `scripts/check.sh --skip-stress` 分 Swift 与非 Swift 两部分运行，都通过；之后只改了构建号、对应的 pins 和 `Package.resolved` 的 `originHash`。新 Python 环境的许可证检查通过。
-  - 正式包 `build/TalkTalk.app` 为 **1.0.25（102）**，release 编译、严格签名、源码指纹和双语 smoke 通过；与 1.0.24 相比，文件清单和权限声明不变，主程序仍为 minos 26.0、sdk 26.0。
+  - 正式包 `build/TalkTalk.app` 为 **1.0.25（103）**，release 编译、严格签名、源码指纹和双语 smoke 通过；与 1.0.24 相比，文件清单和权限声明不变，主程序仍为 minos 26.0、sdk 26.0。103 与 102 的产品代码只差 `SystemVoiceTTS.swift`（macOS 26 沿用原来的结束规则）；两部分检查在 103 的代码上重跑，都通过。用同样标记（sdk 26.0）的小程序在 27.3.1 上确认 `#available(macOS 27, *)` 为真。
   - 系统声音：中、英、法各渲染一短一长（长的 27.6–36.7 s），耗时 0.23–1.07 s，音频长度与系统原始输出一致。
   - 应用内更新：用独立身份的测试应用、临时密钥和本地更新源跑了 5 种情况。Sparkle 2.10.1（即已安装的 1.0.24）与 2.11.1 都能升级并重开；清单缺少应用标识、标识不对、ZIP 签名后被改动时都拒绝。
   - transformers 5.20.2 与 5.27.1 对五个固定模型的分词、解码、对话模板和 Whisper 特征逐字节一致。
