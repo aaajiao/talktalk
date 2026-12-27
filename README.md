@@ -27,7 +27,7 @@ The interface supports English and Chinese. Switch instantly in **Settings › G
 
 Requires an **Apple Silicon Mac running macOS 26.4 or later**. Use headphones for meeting and phone interpretation.
 
-**[Download TalkTalk 1.0.24, build 101 (macOS arm64 ZIP)](https://github.com/aaajiao/talktalk/releases/download/v1.0.24/TalkTalk-1.0.24-macOS-arm64.zip)** · [Release notes](https://github.com/aaajiao/talktalk/releases/tag/v1.0.24)
+**[Download TalkTalk 1.0.25, build 102 (macOS arm64 ZIP)](https://github.com/aaajiao/talktalk/releases/download/v1.0.25/TalkTalk-1.0.25-macOS-arm64.zip)** · [Release notes](https://github.com/aaajiao/talktalk/releases/tag/v1.0.25)
 
 Unzip the download, drag `TalkTalk.app` into Applications, and open it from Finder. The app is **ad-hoc signed, without a Developer ID signature or Apple notarization**, so macOS blocks the first launch. After verifying the download source:
 
