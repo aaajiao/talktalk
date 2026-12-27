@@ -37,9 +37,12 @@ public actor SystemVoiceTTS: TTSEngine {
     public static let chunkSamples = 3840                  // 0.16 s at 24 kHz
     /// `didFinish` ends a render after this long without another buffer: Apple documents no order between the two.
     static let finishGrace: Duration = .milliseconds(100)
-    /// An empty buffer ends a render only when nothing follows it for this long: macOS 27 also
-    /// sends empty buffers inside a longer text.
+    /// On macOS 27 an empty buffer ends a render only when nothing follows it for this long:
+    /// longer texts have empty buffers inside.
     static let emptyGrace: Duration = .seconds(2)
+    /// Up to macOS 26 the last callback has an empty buffer, which ends the render at once.
+    /// macOS 27.3 no longer sends it, so from macOS 27 on `didFinish` ends the render.
+    static let endsWithEmptyBuffer: Bool = if #available(macOS 27, *) { false } else { true }
 
     /// Highest quality first, then the preferred name, then the identifier (stable). Personal and
     /// novelty voices never qualify.
@@ -156,8 +159,7 @@ public actor SystemVoiceTTS: TTSEngine {
         await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
             state.onDone = { done.resume() }
             job.setOnStop { state.end() }
-            // macOS 27.3 sends no closing empty buffer: `didFinish` is the only end there.
-            job.setOnFinish { state.synthesizerFinished() }
+            if !endsWithEmptyBuffer { job.setOnFinish { state.synthesizerFinished() } }
             Task.detached {
                 try? await Task.sleep(for: .seconds(limitS))
                 state.end(timeout: true)
@@ -236,7 +238,10 @@ public actor SystemVoiceTTS: TTSEngine {
         private func take(_ buffer: AVAudioBuffer, stopped: Bool) {
             guard !ended else { return }
             guard !stopped, let pcm = buffer as? AVAudioPCMBuffer else { end(); return }
-            if pcm.frameLength == 0 { endAfterQuiet(SystemVoiceTTS.emptyGrace, repeats: false); return }
+            if pcm.frameLength == 0 {
+                if SystemVoiceTTS.endsWithEmptyBuffer { end() } else { endAfterQuiet(SystemVoiceTTS.emptyGrace, repeats: false) }
+                return
+            }
             received += 1
             if converter == nil { converter = AVAudioConverter(from: pcm.format, to: out) }
             guard let converter else { error = Failure.conversion; end(); return }

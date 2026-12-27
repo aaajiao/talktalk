@@ -5,13 +5,13 @@
 - 来源：2026-12-27 的全部上游依赖核查，范围是 Sparkle、CPython、Python 包、模型、OpenAI 接口、macOS 27.3 和 GitHub 设置。
 - 应用：
   - Sparkle 2.10.1 → 2.11.1，处理三个已公布的安全公告（两个由新版修复，一个还要配合下面的设置）。新增 `SURequireFeedBundleIdentifier`，更新清单带 `sparkle:bundleIdentifier`；`SUAllowsPackageUpdates` 关闭安装包形式的更新。
-  - macOS 27.3 的 `AVSpeechSynthesizer.write` 不再发送结尾的空缓冲，系统声音的译音每句多等 12–17 s 后按超时失败。现在以 `didFinish` 结束；空缓冲只在之后 2 s 没有新音频时才算结束，因为 macOS 27 的长句中间也会出现空缓冲。这个问题不是 1.0.25 的改动引起的，1.0.24 用的是同一段代码，没有打开正式应用复现。用自己的声音合成不经过这里。
+  - macOS 27.3 的 `AVSpeechSynthesizer.write` 不再发送结尾的空缓冲，系统声音的译音每句多等 10 s 以上（短句实测 12–17 s，句子越长越久）后按超时失败。macOS 27 起改为以 `didFinish` 结束；空缓冲只在之后 2 s 没有新音频时才算结束，因为其他项目测到 macOS 27 的长文中间也会出现空缓冲，旧代码会在那里截断。macOS 26 沿用原来的规则。这个问题不是 1.0.25 的改动引起的，1.0.24 用的是同一段代码，没有打开正式应用复现。用自己的声音合成不经过这里。
   - 下载被服务器限流（402、429）时单独说明；OpenAI 的 `api_key_spend_limit_exceeded` 归为额度问题；引导第 1 步点过右⌥ 的“允许…”后说明怎样手动添加。
 - 运行环境：CPython 3.14.10 → 3.14.11，transformers 5.27.1、urllib3 2.8.1、filelock 4.7.0，mlx-audio 0.6.8 改装 PyPI wheel。模型、引擎 API 和配方不变。旧运行环境继续可用，设置里显示“可更新”。CPython 和全部 wheel 下载核对完才替换，失败或取消时原环境不变。
 - 有意不升级：
-  - mlx 留在 0.32.4：0.33.0 的注意力计算有回归（mlx #5258），等 0.33.1 或更新版本。
+  - mlx 留在 0.32.4：0.33.0 的注意力计算变慢且更占内存（修复 mlx #5258 已合并，还没有发布），等 0.33.1 或更新版本；0.32.5 让健康检查也要等同一把内存锁，对引擎更不利，所以跳过。
   - mlx-audio 留在 0.6.8：0.6.9 起带有限制地区的腾讯许可代码，并把 Ming 解码改为 bf16。
-- 安全公告：`scripts/check-advisories.py` 命中一条，GHSA-gcjm-h3jh-p2vc（中等，影响范围写“All”）。它说的是 `.pkg`、`.mpkg` 更新只验签名、不拦降级；TalkTalk 只发布应用 ZIP，已按公告的缓解办法设 `SUAllowsPackageUpdates` 为 false，不受影响。范围写“All”，以后每次检查都会列出它。Python 包没有命中。
+- 安全公告：`scripts/check-advisories.py` 命中一条，GHSA-gcjm-h3jh-p2vc（中等，影响范围写“All”）。它说的是 `.pkg`、`.mpkg` 更新只验签名、不拦降级；TalkTalk 只发布应用 ZIP，不受影响；公告的缓解办法（`SURequireSignedFeed`、`SURequireFeedBundleIdentifier`）都已启用，另设 `SUAllowsPackageUpdates` 为 false，拒绝安装包形式的更新。范围写“All”，以后每次检查都会列出它。Python 包没有命中。
 - 验证（开发 Mac，macOS 27.3.1，Xcode 27.3）：
   - `scripts/check.sh --skip-stress` 分 Swift 与非 Swift 两部分运行，都通过；之后只改了构建号、对应的 pins 和 `Package.resolved` 的 `originHash`。新 Python 环境的许可证检查通过。
   - 正式包 `build/TalkTalk.app` 为 **1.0.25（102）**，release 编译、严格签名、源码指纹和双语 smoke 通过；与 1.0.24 相比，文件清单和权限声明不变，主程序仍为 minos 26.0、sdk 26.0。

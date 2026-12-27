@@ -63,7 +63,8 @@ import TalkTalkCore
     }
 
     /// macOS 27 sends empty buffers inside a longer text, and 27.3 none at the end.
-    @Test func emptyBufferInsideAnUtteranceKeepsTheRest() async throws {
+    @Test(.enabled(if: !SystemVoiceTTS.endsWithEmptyBuffer))
+    func emptyBufferInsideAnUtteranceKeepsTheRest() async throws {
         let format = try #require(AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 24_000, channels: 1, interleaved: false))
         func buffer(_ frames: AVAudioFrameCount) throws -> AVAudioPCMBuffer {
             let b = try #require(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: max(frames, 1)))
