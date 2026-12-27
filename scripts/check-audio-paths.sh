@@ -183,7 +183,7 @@ while IFS='|' read -r id mode rest; do
   while IFS= read -r hit; do
     rel="${hit%%:*}"
     inside=0
-    if printf '%s\n' "$rel" | /usr/bin/grep -Eq "$paths"; then inside=1; fi
+    if /usr/bin/grep -Eq "$paths" <<< "$rel"; then inside=1; fi
     if { [ "$mode" = allow ] && [ "$inside" = 0 ]; } || { [ "$mode" = deny ] && [ "$inside" = 1 ]; }; then
       printf '%s: %s\n  %s\n' "$id" "$why" "$hit"
       violations=$((violations + 1))

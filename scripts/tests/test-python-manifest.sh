@@ -60,7 +60,7 @@ tt_manifest_build "$real" > "$work/manifest.real"
 src = sys.argv[1]; d = os.path.join(os.path.dirname(src), "__pycache__")
 py_compile.compile(src, cfile=os.path.join(d, os.path.basename(u.cache_from_source(src))), doraise=True)' \
   "$real/lib/mod.py"
-/usr/bin/find "$real" -name '*.pyc' | /usr/bin/grep -q . && ok "interpreter wrote bytecode into the tree" || no "interpreter wrote bytecode into the tree"
+/usr/bin/grep -q . < <(/usr/bin/find "$real" -name '*.pyc') && ok "interpreter wrote bytecode into the tree" || no "interpreter wrote bytecode into the tree"
 tt_manifest_check "$real" "$work/manifest.real" && ok "tree verifies after an interpreter run" || no "after interpreter run"
 
 printf '%d passed, %d failed\n' "$pass" "$fail"
