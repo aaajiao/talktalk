@@ -23,7 +23,7 @@ machine. See [licensing notes](docs/decisions/licensing.md) and the
 | Native CAMPPlus speaker encoder used with Ming | huggingface.co/mlx-community/Step-Audio-2-token2wav | Apache-2.0 |
 | libASPL 3.1.2 (compiled into TalkTalkAudio.driver, which the app bundle carries) | github.com/gavv/libASPL | MIT, full text below |
 | libfvad (VAD, compiled into the app) | github.com/dpirch/libfvad, vendored in `Sources/CAudioCore/third_party/libfvad/` | BSD-3-Clause + WebRTC patent grant |
-| Sparkle 2.10.1 (framework and updater helpers, embedded in the app) | github.com/sparkle-project/Sparkle, pinned Swift Package Manager binary distribution | MIT-style license and bundled external licenses |
+| Sparkle 2.11.1 (framework and updater helpers, embedded in the app) | github.com/sparkle-project/Sparkle, pinned Swift Package Manager binary distribution | MIT-style license and bundled external licenses |
 
 macOS system voices (`say`, `AVSpeechSynthesizer`) are subject to the applicable macOS license,
 including its voice-use restrictions. TalkTalk's MIT license grants no rights to Apple's voices or
@@ -33,11 +33,11 @@ their output. Consult the license supplied with your macOS version and
 
 ## Sparkle
 
-Application updates use [Sparkle 2.10.1](https://github.com/sparkle-project/Sparkle/releases/tag/2.10.1).
+Application updates use [Sparkle 2.11.1](https://github.com/sparkle-project/Sparkle/releases/tag/2.11.1).
 The app carries the upstream framework and helper tools in `Contents/Frameworks/Sparkle.framework`.
 The complete upstream copyright and license notices, including bsdiff, sais-lite, Ed25519 and
 SUSignatureVerifier notices, are included unchanged in `Contents/Resources/Licenses/Sparkle-LICENSE.txt`.
-The source distribution retains the same [upstream license](https://github.com/sparkle-project/Sparkle/blob/2.10.1/LICENSE).
+The source distribution retains the same [upstream license](https://github.com/sparkle-project/Sparkle/blob/2.11.1/LICENSE).
 
 ## libASPL
 

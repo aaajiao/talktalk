@@ -32,10 +32,10 @@ class PackagingTests(unittest.TestCase):
         for name in ("generate_keys", "sign_update"):
             (self.tools / name).write_text("fixture only")
         self.config = {"TT_UPDATE_FEED_URL": module.FEED_URL, "TT_UPDATE_PUBLIC_KEY": PUBLIC,
-                       "TT_UPDATE_KEYCHAIN_ACCOUNT": "fixture-account", "TT_SPARKLE_VERSION": "2.10.1"}
+                       "TT_UPDATE_KEYCHAIN_ACCOUNT": "fixture-account", "TT_SPARKLE_VERSION": "2.11.1"}
         self.info = {"CFBundleIdentifier": "com.aaajiao.talktalk", "CFBundleShortVersionString": "1.2.3",
                      "CFBundleVersion": "80", "LSMinimumSystemVersion": "26.0", "SUFeedURL": module.FEED_URL,
-                     "SUPublicEDKey": PUBLIC, "SUSignedFeedFailureExpirationInterval": 0, **{field: False for field in module.MANUAL_FLAGS},
+                     "SUPublicEDKey": PUBLIC, "SUSignedFeedFailureExpirationInterval": 0, **{field: False for field in module.FALSE_FLAGS},
                      **{field: True for field in module.VERIFY_FLAGS}}
         (self.app / "Contents/MacOS").mkdir(parents=True)
         (self.app / "Contents/MacOS/TalkTalk").write_bytes(b"fixture binary")
@@ -47,7 +47,7 @@ class PackagingTests(unittest.TestCase):
         (framework / "Sparkle").symlink_to("Versions/Current/Sparkle")
         (framework / "Resources").symlink_to("Versions/Current/Resources")
         with (framework / "Resources/Info.plist").open("wb") as stream:
-            plistlib.dump({"CFBundleShortVersionString": "2.10.1"}, stream)
+            plistlib.dump({"CFBundleShortVersionString": "2.11.1"}, stream)
         self.calls = []
         self.public = PUBLIC
         self.signature = SIGNATURE
@@ -110,6 +110,7 @@ class PackagingTests(unittest.TestCase):
             digest, name = line.split("  ", 1)
             self.assertEqual(digest, hashlib.sha256((self.out / name).read_bytes()).hexdigest())
         tree = ET.fromstring((self.out / "appcast.xml").read_bytes())
+        self.assertEqual(tree.find(f"channel/{{{module.SPARKLE_NS}}}bundleIdentifier").text, "com.aaajiao.talktalk")
         item = tree.find("channel/item")
         self.assertEqual(item.find(f"{{{module.SPARKLE_NS}}}version").text, "80")
         self.assertEqual(item.find(f"{{{module.SPARKLE_NS}}}hardwareRequirements").text, "arm64")
@@ -163,7 +164,7 @@ class PackagingTests(unittest.TestCase):
         self.assertEqual(self.calls, [])
 
     def test_silent_install_or_profile_sharing_flags_are_rejected(self):
-        for field in module.MANUAL_FLAGS:
+        for field in module.FALSE_FLAGS:
             with self.subTest(field=field):
                 self.write_info(self.app, dict(self.info, **{field: True}))
                 with self.assertRaisesRegex(ValueError, field):

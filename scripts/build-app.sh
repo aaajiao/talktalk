@@ -153,6 +153,8 @@ drv="$app/Contents/Resources/driver"
   <key>SUSendProfileInfo</key><false/>
   <key>SUVerifyUpdateBeforeExtraction</key><true/>
   <key>SURequireSignedFeed</key><true/>
+  <key>SURequireFeedBundleIdentifier</key><true/>
+  <key>SUAllowsPackageUpdates</key><false/>
   <key>SUSignedFeedFailureExpirationInterval</key><integer>0</integer>
 </dict>
 </plist>
