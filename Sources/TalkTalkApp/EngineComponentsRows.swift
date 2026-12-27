@@ -70,6 +70,10 @@ final class EngineComponentsModel {
                 SettingsProblem(.failed, String(appLocalized: "磁盘空间不足"), help: why)
             case let .failed(why, false) where why.hasPrefix("could not download and verify"):
                 SettingsProblem(.failed, String(appLocalized: "下载失败"), help: why)
+            // common.sh tt_download: HTTP 402 or 429. Nothing to repair; the finished part is kept.
+            case let .failed(why, false) where why.hasPrefix("download limited by the server"):
+                SettingsProblem(.failed, String(appLocalized: "下载被限流"),
+                                help: String(appLocalized: "下载服务器暂时限制了当前网络的下载量，多人共用网络时更常见。请稍后再试，或换一个网络；已下载的部分会保留。"))
             case let .failed(why, false): SettingsProblem(.failed, String(appLocalized: "未完成"), help: why)
             case .cancelled: SettingsProblem(.pending, String(appLocalized: "已取消"))
             case .restarted: SettingsProblem(.ok, String(appLocalized: "引擎已重启"))
@@ -428,12 +432,12 @@ final class EngineComponentsModel {
         }
     }
 
-    /// The running step, from the installer's step names: the runtime and the models download,
-    /// the packages install, the smoke test and --check verify.
+    /// The running step, from the installer's step names: the runtime, its packages and the models
+    /// download, the venv installs, the smoke test and --check verify.
     var activeStage: Stage? {
         guard case let .running(op, p)? = installer?.state else { return nil }
         switch p.step {
-        case "python", "model": return .download
+        case "python", "packages", "model": return .download
         case "venv": return .install
         case "smoke", "check": return .verify
         default:

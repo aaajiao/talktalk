@@ -3313,6 +3313,38 @@
         }
       }
     },
+    "下载服务器暂时限制了当前网络的下载量，多人共用网络时更常见。请稍后再试，或换一个网络；已下载的部分会保留。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The download server is limiting how much this network can download, which is more common on shared networks. Try again later or use another network. What has already been downloaded is kept."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下载服务器暂时限制了当前网络的下载量，多人共用网络时更常见。请稍后再试，或换一个网络；已下载的部分会保留。"
+          }
+        }
+      }
+    },
+    "下载被限流": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download limited"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下载被限流"
+          }
+        }
+      }
+    },
     "下载失败": {
       "localizations": {
         "en": {
@@ -26221,6 +26253,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "需要处理：%@"
+          }
+        }
+      }
+    },
+    "在系统设置的列表里打开 TalkTalk。列表里没有时，点“+”，从“应用程序”中选择 TalkTalk，再重开 TalkTalk。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn on TalkTalk in the System Settings list. If it isn’t listed, click “+”, choose TalkTalk from Applications, then reopen TalkTalk."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在系统设置的列表里打开 TalkTalk。列表里没有时，点“+”，从“应用程序”中选择 TalkTalk，再重开 TalkTalk。"
           }
         }
       }

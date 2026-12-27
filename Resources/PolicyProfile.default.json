@@ -37,5 +37,5 @@
   "breaker":{"failuresToOpen":3,"windowS":30,"openS":30,"honorRetryAfter":true,"openOnPrimary429":true,"hedgeFiredIsFailure":false,"counts":["5xx","connectionError","validationReject","responseFailed"],"lateIsFailure":false},
   "timeoutBreaker":{"perDirection":true,"timeoutsToOpen":5,"windowS":60,"openS":30},
   "sessionReset":{"hedgeWinsWithoutPrimaryHeaders":2,"keepWarmFailuresInARow":2,"listenNoHeadersMs":1000,"listenNoHeadersInARow":2,"onWake":true,"onPathChange":true},
-  "pauseOn":{"status":[401,403],"errorCode":["credit_balance_exhausted","organization_spend_limit_exceeded","project_spend_limit_exceeded","organization_usage_limit_exceeded"],"errorType":["insufficient_quota"]},
+  "pauseOn":{"status":[401,403],"errorCode":["credit_balance_exhausted","organization_spend_limit_exceeded","project_spend_limit_exceeded","organization_usage_limit_exceeded","api_key_spend_limit_exceeded"],"errorType":["insufficient_quota"]},
   "rateLimitOnly":{"errorCode":["slow_down"],"honorRetryAfter":true}}}
