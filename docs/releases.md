@@ -59,7 +59,7 @@ git fetch origin main
 git merge --ff-only origin/main
 ```
 
-开工前和每次发布后各执行一次。`--ff-only` 失败表示本地有线上没有的提交：先用 `git log origin/main..main` 看清内容，再决定推送还是移到分支，不要用 `reset --hard` 覆盖。在别处完成的改动先进线上 `main`，本地再按上面同步。推送时写明分支或标签名，不使用 `--all`、`--mirror`、`--tags`：本地还留有不能公开的早期标签（`v1.0.0`、`v1.0.1`）。
+开工前和每次发布后各执行一次。`--ff-only` 失败表示本地有线上没有的提交：先用 `git log origin/main..main` 看清内容，再决定推送还是移到分支，不要用 `reset --hard` 覆盖。在别处完成的改动先进线上 `main`，本地再按上面同步。推送时写明分支或标签名，不使用 `--all`、`--mirror`、`--tags`：本地可能还留有不能公开的早期标签。
 
 ## 签名密钥
 
