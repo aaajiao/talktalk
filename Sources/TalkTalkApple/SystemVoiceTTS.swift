@@ -35,6 +35,14 @@ public actor SystemVoiceTTS: TTSEngine {
     /// Preferred names per language at equal quality (§9: Ava Premium, Anna).
     public static let preferred: [Lang: [String]] = [.zh: ["Tingting", "婷婷"], .en: ["Ava"], .de: ["Anna"]]
     public static let chunkSamples = 3840                  // 0.16 s at 24 kHz
+    /// `didFinish` ends a render after this long without another buffer: Apple documents no order between the two.
+    static let finishGrace: Duration = .milliseconds(100)
+    /// On macOS 27 an empty buffer ends a render only when nothing follows it for this long:
+    /// longer texts have empty buffers inside.
+    static let emptyGrace: Duration = .seconds(2)
+    /// Up to macOS 26 the last callback has an empty buffer, which ends the render at once.
+    /// macOS 27.3 no longer sends it, so from macOS 27 on `didFinish` ends the render.
+    static let endsWithEmptyBuffer: Bool = if #available(macOS 27, *) { false } else { true }
 
     /// Highest quality first, then the preferred name, then the identifier (stable). Personal and
     /// novelty voices never qualify.
@@ -70,10 +78,13 @@ public actor SystemVoiceTTS: TTSEngine {
     /// One synthesizer per running job; `stopSpeaking` ends its write callbacks.
     final class Job: @unchecked Sendable {
         let synth = AVSpeechSynthesizer()
+        private let finish = FinishDelegate()              // the synthesizer keeps only a weak reference
         private let lock = NSLock()
         private var stopped = false
         private var onStop: (() -> Void)?
         var isStopped: Bool { lock.withLock { stopped } }
+        /// Called when the synthesizer has finished the utterance. Set before `write`.
+        func setOnFinish(_ f: @escaping @Sendable () -> Void) { finish.onFinish = f; synth.delegate = finish }
         /// Called once on stop, so a render whose callbacks just cease still ends.
         func setOnStop(_ f: @escaping () -> Void) { lock.withLock { onStop = f } }
         func stop() {
@@ -81,6 +92,11 @@ public actor SystemVoiceTTS: TTSEngine {
             synth.stopSpeaking(at: .immediate)
             f?()
         }
+    }
+
+    final class FinishDelegate: NSObject, AVSpeechSynthesizerDelegate, @unchecked Sendable {
+        var onFinish: (@Sendable () -> Void)?
+        func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) { onFinish?() }
     }
 
     private var jobs: [JobID: Job] = [:]
@@ -143,6 +159,7 @@ public actor SystemVoiceTTS: TTSEngine {
         await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
             state.onDone = { done.resume() }
             job.setOnStop { state.end() }
+            if !endsWithEmptyBuffer { job.setOnFinish { state.synthesizerFinished() } }
             Task.detached {
                 try? await Task.sleep(for: .seconds(limitS))
                 state.end(timeout: true)
@@ -167,7 +184,8 @@ public actor SystemVoiceTTS: TTSEngine {
         cont.finish()
     }
 
-    /// Mutable state of one render, touched only from the synthesizer's callback queue.
+    /// Mutable state of one render. `lock` covers it until `ended`; later callbacks change nothing,
+    /// so the render reads the rest without it.
     final class RenderState: @unchecked Sendable {
         let job: JobID
         let out: AVAudioFormat
@@ -179,8 +197,9 @@ public actor SystemVoiceTTS: TTSEngine {
         var firstOutput: HostTime?
         var error: (any Error)?
         var onDone: (() -> Void)?
-        private let lock = NSLock()
+        private let lock = NSRecursiveLock()               // `consume` may end the render itself
         private var ended = false
+        private var received = 0                           // buffers with audio
 
         init(job: JobID, out: AVAudioFormat, cont: AsyncThrowingStream<TTSChunk, any Error>.Continuation) {
             self.job = job; self.out = out; self.cont = cont
@@ -196,10 +215,34 @@ public actor SystemVoiceTTS: TTSEngine {
             if first { onDone?() }
         }
 
+        func synthesizerFinished() { endAfterQuiet(SystemVoiceTTS.finishGrace, repeats: true) }
+
+        /// Ends the render once `quiet` passes without another buffer with audio. After `didFinish`
+        /// (`repeats`) a late buffer only restarts the wait; after an empty buffer it cancels the end.
+        private func endAfterQuiet(_ quiet: Duration, repeats: Bool) {
+            let seen = lock.withLock { received }
+            Task.detached {
+                try? await Task.sleep(for: quiet)
+                if self.lock.withLock({ self.received }) == seen {
+                    self.end()
+                } else if repeats {
+                    self.endAfterQuiet(quiet, repeats: true)
+                }
+            }
+        }
+
         func consume(_ buffer: AVAudioBuffer, stopped: Bool) {
-            guard !lock.withLock({ ended }) else { return }
+            lock.withLock { take(buffer, stopped: stopped) }
+        }
+
+        private func take(_ buffer: AVAudioBuffer, stopped: Bool) {
+            guard !ended else { return }
             guard !stopped, let pcm = buffer as? AVAudioPCMBuffer else { end(); return }
-            if pcm.frameLength == 0 { end(); return }          // the last callback has an empty buffer
+            if pcm.frameLength == 0 {
+                if SystemVoiceTTS.endsWithEmptyBuffer { end() } else { endAfterQuiet(SystemVoiceTTS.emptyGrace, repeats: false) }
+                return
+            }
+            received += 1
             if converter == nil { converter = AVAudioConverter(from: pcm.format, to: out) }
             guard let converter else { error = Failure.conversion; end(); return }
             let ratio = out.sampleRate / pcm.format.sampleRate

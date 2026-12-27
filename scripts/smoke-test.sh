@@ -27,10 +27,10 @@ done
 /usr/bin/codesign --verify --deep --strict "$app" 2>/dev/null || tt_die "smoke: nested bundle signing failed"
 [ "$(/usr/libexec/PlistBuddy -c 'Print :SUFeedURL' "$app/Contents/Info.plist")" = "$TT_UPDATE_FEED_URL" ] || tt_die "smoke: update feed URL"
 [ "$(/usr/libexec/PlistBuddy -c 'Print :SUPublicEDKey' "$app/Contents/Info.plist")" = "$TT_UPDATE_PUBLIC_KEY" ] || tt_die "smoke: updater public key"
-for flag in SUEnableAutomaticChecks SUAutomaticallyUpdate SUAllowsAutomaticUpdates SUSendProfileInfo; do
+for flag in SUEnableAutomaticChecks SUAutomaticallyUpdate SUAllowsAutomaticUpdates SUSendProfileInfo SUAllowsPackageUpdates; do
   [ "$(/usr/libexec/PlistBuddy -c "Print :$flag" "$app/Contents/Info.plist")" = false ] || tt_die "smoke: $flag must be false"
 done
-for flag in SUVerifyUpdateBeforeExtraction SURequireSignedFeed; do
+for flag in SUVerifyUpdateBeforeExtraction SURequireSignedFeed SURequireFeedBundleIdentifier; do
   [ "$(/usr/libexec/PlistBuddy -c "Print :$flag" "$app/Contents/Info.plist")" = true ] || tt_die "smoke: $flag must be true"
 done
 [ "$(/usr/libexec/PlistBuddy -c 'Print :SUSignedFeedFailureExpirationInterval' "$app/Contents/Info.plist")" = 0 ] || tt_die "smoke: signed-feed failures must never expire"

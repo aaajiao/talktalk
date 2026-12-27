@@ -24,8 +24,9 @@ SPARKLE_NS = "http://www.andymatuschak.org/xml-namespaces/sparkle"
 FEED_URL = "https://github.com/aaajiao/talktalk/releases/latest/download/appcast.xml"
 RELEASES_URL = "https://github.com/aaajiao/talktalk/releases"
 UPDATE_MINIMUM_SYSTEM_VERSION = "26.4.0"  # supported user OS; compiler deployment target remains 26.0
-MANUAL_FLAGS = ("SUEnableAutomaticChecks", "SUAutomaticallyUpdate", "SUAllowsAutomaticUpdates", "SUSendProfileInfo")
-VERIFY_FLAGS = ("SUVerifyUpdateBeforeExtraction", "SURequireSignedFeed")
+FALSE_FLAGS = ("SUEnableAutomaticChecks", "SUAutomaticallyUpdate", "SUAllowsAutomaticUpdates", "SUSendProfileInfo",
+               "SUAllowsPackageUpdates")
+VERIFY_FLAGS = ("SUVerifyUpdateBeforeExtraction", "SURequireSignedFeed", "SURequireFeedBundleIdentifier")
 
 
 def read_config(path=ROOT / "scripts/lib/updates.sh"):
@@ -62,7 +63,7 @@ def validate_bundle(app: Path, config: dict) -> dict:
                             ("SUPublicEDKey", config["TT_UPDATE_PUBLIC_KEY"])):
         if info.get(field) != expected:
             raise ValueError(f"bundle {field} differs from updater configuration")
-    for field in MANUAL_FLAGS:
+    for field in FALSE_FLAGS:
         if info.get(field) is not False:
             raise ValueError(f"bundle {field} must be false")
     for field in VERIFY_FLAGS:
@@ -78,7 +79,7 @@ def validate_bundle(app: Path, config: dict) -> dict:
         raise ValueError("Sparkle version symlinks missing")
     with (framework / "Resources/Info.plist").open("rb") as stream:
         sparkle = plistlib.load(stream)
-    if sparkle.get("CFBundleShortVersionString") != config.get("TT_SPARKLE_VERSION", "2.10.1"):
+    if sparkle.get("CFBundleShortVersionString") != config.get("TT_SPARKLE_VERSION", "2.11.1"):
         raise ValueError("embedded Sparkle does not match the pinned version")
     return info
 
@@ -92,6 +93,8 @@ def make_appcast(info: dict, archive: Path, signature: str, notes: str) -> bytes
     ET.SubElement(channel, "title").text = "TalkTalk Updates"
     ET.SubElement(channel, "link").text = RELEASES_URL
     ET.SubElement(channel, "description").text = "TalkTalk application updates"
+    # Required by SURequireFeedBundleIdentifier: a feed signed for another app is refused.
+    ET.SubElement(channel, sparkle("bundleIdentifier")).text = info["CFBundleIdentifier"]
     item = ET.SubElement(channel, "item")
     ET.SubElement(item, "title").text = f"TalkTalk {version}"
     ET.SubElement(item, "link").text = f"{RELEASES_URL}/tag/v{version}"

@@ -1,4 +1,5 @@
-# Build backend for the mlx-audio sdist, installed first so the main lock can use
-# --no-build-isolation (pip does not hash-check build-isolation dependencies).
+# setuptools and wheel, installed before the engine packages. Every engine package is a wheel since
+# 1.0.25, so nothing is built from source any more; they stay because the recorded runtime identity
+# (build_lock_sha256, venv stamps) includes this lock.
 setuptools
 wheel

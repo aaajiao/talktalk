@@ -100,9 +100,11 @@ tt_assert_safe_dir() {
 # tt_download <url> <dest> <bytes> <sha256> [label]
 # Resumes from <dest>.part, retries 5 times, verifies size and sha256; a bad .part is
 # deleted and downloaded once more from scratch. Moves into place only when verified.
+# HTTP 402 (Hugging Face's 30-day anonymous quota per network) and 429 get their own message:
+# the .part is kept, and the user has to wait or change network instead of repairing anything.
 tt_download() {
   local url="$1" dest="$2" bytes="$3" sha="$4" label="${5:-$(/usr/bin/basename "$2")}"
-  local part="$dest.part" attempt=0 fresh_retry=0 have
+  local part="$dest.part" attempt=0 fresh_retry=0 have code=""
   if [ -f "$dest" ] && [ "$(tt_fsize "$dest")" = "$bytes" ] && [ "$(tt_sha256 "$dest")" = "$sha" ]; then
     return 0
   fi
@@ -119,9 +121,10 @@ tt_download() {
       tt_event download file "$label" have "$have" total "$bytes"
       tt_log "download $label ($have/$bytes bytes)"
       # -C - resumes from the .part; curl itself retries transient failures 5 times.
-      /usr/bin/curl -fL --proto '=https' --retry 5 --retry-delay 2 --retry-all-errors \
-        --connect-timeout 30 -sS -C - -o "$part" "$url" \
-        || tt_warn "curl failed for $label (attempt $attempt)"
+      code="$(/usr/bin/curl -fL --proto '=https' --retry 5 --retry-delay 2 --retry-all-errors \
+        --connect-timeout 30 -sS -C - -o "$part" -w '%{http_code}' "$url")" \
+        || tt_warn "curl failed for $label (attempt $attempt, HTTP ${code:-none})"
+      [ "$code" != 402 ] || break   # the quota does not recover within this run
       have=0
       [ -f "$part" ] && have="$(tt_fsize "$part")"
     fi
@@ -138,6 +141,9 @@ tt_download() {
     tt_warn "sha256 or size mismatch for $label; downloading once more from scratch"
     fresh_retry=1; attempt=$((attempt - 1))
   done
+  case "$code" in
+    402|429) tt_die "download limited by the server (HTTP $code): $label" ;;
+  esac
   tt_die "could not download and verify $label"
 }
 

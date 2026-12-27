@@ -11,7 +11,7 @@ let package = Package(
         .executable(name: "TalkTalk", targets: ["TalkTalkApp"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.10.1"),
+        .package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.11.1"),
     ],
     targets: [
         // Test-only filesystem scopes; never linked into the application.

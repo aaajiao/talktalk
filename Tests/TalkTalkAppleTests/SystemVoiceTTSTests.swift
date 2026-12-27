@@ -1,3 +1,4 @@
+import AVFoundation
 import Foundation
 import Testing
 import TalkTalkCore
@@ -59,6 +60,33 @@ import TalkTalkCore
         #expect(chunks.dropLast().allSatisfy { $0.samples24k.count == SystemVoiceTTS.chunkSamples && !$0.isLast })
         #expect(last.summary?.frames == chunks.reduce(0) { $0 + $1.samples24k.count })
         #expect(chunks.flatMap(\.samples24k).contains { abs($0) > 0.01 })
+    }
+
+    /// macOS 27 sends empty buffers inside a longer text, and 27.3 none at the end.
+    @Test(.enabled(if: !SystemVoiceTTS.endsWithEmptyBuffer))
+    func emptyBufferInsideAnUtteranceKeepsTheRest() async throws {
+        let format = try #require(AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 24_000, channels: 1, interleaved: false))
+        func buffer(_ frames: AVAudioFrameCount) throws -> AVAudioPCMBuffer {
+            let b = try #require(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: max(frames, 1)))
+            b.frameLength = frames
+            return b
+        }
+        func frames(_ buffers: [AVAudioPCMBuffer]) async -> Int {
+            let (stream, cont) = AsyncThrowingStream<TTSChunk, any Error>.makeStream()
+            let state = SystemVoiceTTS.RenderState(job: 1, out: format, cont: cont)
+            await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+                state.onDone = { done.resume() }
+                for b in buffers { state.consume(b, stopped: false) }
+                state.synthesizerFinished()
+            }
+            #expect(state.error == nil)
+            return withExtendedLifetime(stream) { state.frames }
+        }
+        // Compared with the same audio without the gap: the converter holds back part of a block.
+        let sound = try buffer(4800), empty = try buffer(0)
+        let whole = await frames([sound, sound])
+        #expect(whole > 4800)
+        #expect(await frames([sound, empty, sound]) == whole)
     }
 
     @Test func noConditioning() async {

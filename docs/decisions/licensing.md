@@ -50,7 +50,9 @@ remains excluded by the project's model deny list.
 ## Python runtime and packages
 
 - CPython from python-build-standalone: PSF-2.0 and the additional notices included in that distribution.
-- mlx, mlx-metal and the pinned mlx-audio revision: MIT.
+- mlx, mlx-metal and mlx-audio 0.6.8: MIT. Do not move mlx-audio to 0.6.9 or later without a review: those
+  releases bundle hunyuanvideo_foley code under a Tencent licence that excludes the EU, the UK and South
+  Korea, while the package metadata still says MIT, so the license gate would not notice.
 - transformers: Apache-2.0; numpy: BSD-3-Clause, with bundled-library notices.
 - Other packages: see [requirements-engine.lock](../../engine/requirements-engine.lock),
   [requirements-build.lock](../../engine/requirements-build.lock) and each installed package's metadata.

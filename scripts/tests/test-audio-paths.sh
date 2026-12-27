@@ -73,7 +73,7 @@ expect_fail() {   # expect_fail <root> <rule id> <name>
   local out
   if out="$("$check" "$1" 2>&1)"; then
     no "$3 (passed)" "$out"
-  elif printf '%s\n' "$out" | /usr/bin/grep -q "^$2:"; then
+  elif /usr/bin/grep -q "^$2:" <<< "$out"; then
     ok "$3"
   else
     no "$3 (failed without $2)" "$out"

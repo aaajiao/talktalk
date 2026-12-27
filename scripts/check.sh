@@ -44,13 +44,12 @@ step "mlx-audio pin agrees with the engine requirements and lock"
 if (
   # shellcheck source=lib/versions.sh
   . scripts/lib/versions.sh
-  url="https://github.com/Neywa-Labs/mlx-audio/archive/$TT_MLX_AUDIO_COMMIT.tar.gz"
-  /usr/bin/grep -qxF "mlx-audio @ $url" engine/requirements-engine.in \
-    && /usr/bin/grep -qxF "mlx-audio @ $url \\" engine/requirements-engine.lock
+  /usr/bin/grep -qxF "mlx-audio==$TT_MLX_AUDIO_VERSION" engine/requirements-engine.in \
+    && /usr/bin/grep -qxF "mlx-audio==$TT_MLX_AUDIO_VERSION \\" engine/requirements-engine.lock
 ); then
   echo "ok"
 else
-  echo "TT_MLX_AUDIO_COMMIT, engine/requirements-engine.in and engine/requirements-engine.lock disagree (run scripts/lock-deps.sh)" >&2
+  echo "TT_MLX_AUDIO_VERSION, engine/requirements-engine.in and engine/requirements-engine.lock disagree (run scripts/lock-deps.sh)" >&2
   exit 1
 fi
 

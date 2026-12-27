@@ -256,7 +256,7 @@ import Testing
             OpenAIErrorClassifier.classify(status: status, error: OpenAIErrorInfo(code: code, type: type), retryAfterS: ra, cloud: c)
         }
         for code in ["credit_balance_exhausted", "organization_spend_limit_exceeded", "project_spend_limit_exceeded",
-                     "organization_usage_limit_exceeded"] {
+                     "organization_usage_limit_exceeded", "api_key_spend_limit_exceeded"] {
             #expect(k(429, code, "insufficient_quota") == .pause(code))
         }
         #expect(k(429, nil, "insufficient_quota") == .pause("insufficient_quota"))

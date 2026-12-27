@@ -27,15 +27,19 @@ The interface supports English and Chinese. Switch instantly in **Settings › G
 
 Requires an **Apple Silicon Mac running macOS 26.4 or later**. Use headphones for meeting and phone interpretation.
 
-**[Download TalkTalk 1.0.24, build 101 (macOS arm64 ZIP)](https://github.com/aaajiao/talktalk/releases/download/v1.0.24/TalkTalk-1.0.24-macOS-arm64.zip)** · [Release notes](https://github.com/aaajiao/talktalk/releases/tag/v1.0.24)
+**[Download TalkTalk 1.0.25, build 103 (macOS arm64 ZIP)](https://github.com/aaajiao/talktalk/releases/download/v1.0.25/TalkTalk-1.0.25-macOS-arm64.zip)** · [Release notes](https://github.com/aaajiao/talktalk/releases/tag/v1.0.25)
 
-Unzip the download, drag `TalkTalk.app` into Applications, and open it from Finder. The app is **ad-hoc signed, without a Developer ID signature or Apple notarization**. macOS may display a security warning or block the first launch; verify the download source and follow the system prompts.
+Unzip the download, drag `TalkTalk.app` into Applications, and open it from Finder. The app is **ad-hoc signed, without a Developer ID signature or Apple notarization**, so macOS blocks the first launch. After verifying the download source:
 
-From version 1.0.18, use **Check for Updates…** in the menu bar menu or **Settings › General › App Updates**. GitHub hosts the signed update feed and packages; you choose when to download and restart. Updates wait for interpretation, recordings and maintenance to finish. Version 1.0.17 and earlier need one manual installation to get the updater.
+1. Try to open TalkTalk once, then click **Done** in the warning.
+2. Open **System Settings › Privacy & Security** and, under Security, click **Open Anyway** next to TalkTalk. The button is available for about an hour after you try to open the app.
+3. Click **Open Anyway** again and enter your login password.
+
+From version 1.0.18, use **Check for Updates…** in the menu bar menu or **Settings › General › App Updates**. GitHub hosts the signed update feed and packages; you choose when to download and restart. Updates wait for interpretation, recordings and maintenance to finish. Version 1.0.17 and earlier need one manual installation to get the updater. The first time you use OpenAI translation after an update, macOS may ask again whether TalkTalk can read your API key in Keychain; enter your login password and choose **Always Allow**.
 
 First-time setup:
 
-1. Follow onboarding to grant permissions and configure the speech resources you need. Chinese and English are required Apple speech resources; German and French are optional. Meeting and phone interpretation also require the **TalkTalk Mic** virtual microphone. For video subtitles only, choose the listening-only setup.
+1. Follow onboarding to grant permissions and configure the speech resources you need. Chinese and English are required Apple speech resources; German and French are optional. Meeting and phone interpretation also require the **TalkTalk Mic** virtual microphone. For video subtitles only, choose the listening-only setup. The right ⌥ shortcut needs the Input Monitoring permission; if TalkTalk isn't in the System Settings list, click **+**, add it from Applications, then reopen TalkTalk.
 2. The app installs its private Python runtime and local models as needed. **You do not need to install system Python or Homebrew.** The default meeting/phone model files take about **4.1 GB**, plus space for the runtime. Later upgrades reuse compatible runtimes and downloaded models.
 3. In **Settings › Scenarios**, choose Meeting, Phone, or Video and configure the app and languages. In your meeting or phone app, select **TalkTalk Mic** as the input, or follow onboarding to use the system default input managed by TalkTalk.
 4. For cloud text translation, enter your own OpenAI API key. For local Apple translation, install the required language resources first.
@@ -73,7 +77,7 @@ The runtime and models live in `~/Library/Application Support/TalkTalk/engine`. 
 
 Audio and voice profiles are processed locally. When OpenAI is enabled, original text, translation context, and glossary entries are sent to OpenAI. Your API key is stored in macOS Keychain. Meeting recordings and transcripts are not saved by default; transcript logging, subtitle analysis, and diagnostic recording must be explicitly enabled.
 
-System voices and third-party components are subject to their own licenses. See the [licensing notes](docs/decisions/licensing.md) (in Chinese).
+System voices and third-party components are subject to their own licenses. See the [licensing notes](docs/decisions/licensing.md).
 
 ## Build from source
 
@@ -89,7 +93,7 @@ scripts/build-app.sh release
 
 The release app is generated at `build/TalkTalk.app`. The packaging script automatically increments the build number; the release version is maintained separately. A local build does not create a published GitHub Release. Follow the [release workflow](docs/releases.md) to publish the signed ZIP, appcast and checksums together.
 
-The private runtime currently uses **CPython 3.14.10**. The app bundles the engine code and installer, then installs the interpreter and dependencies into a dedicated directory. Its virtual environment does not load system Python packages. Development uses the repository's `.venv`, with the interpreter pinned in `.build/dev-python`, sharing model pins and dependency lockfiles with the app. Run the setup script before checks or packaging.
+The private runtime currently uses **CPython 3.14.11**. The app bundles the engine code and installer, then installs the interpreter and dependencies into a dedicated directory. Its virtual environment does not load system Python packages. Development uses the repository's `.venv`, with the interpreter pinned in `.build/dev-python`, sharing model pins and dependency lockfiles with the app. Run the setup script before checks or packaging.
 
 `scripts/check.sh` creates an isolated temporary directory for each run and cleans it up automatically. Swift file fixtures use `@Suite(.temporaryFiles)` and `TestTemporaryDirectory.make(prefix:)`; Python uses `TemporaryDirectory`. Cleanup applies only to files created by tests. Routine checks do not replace validation with real microphones, the driver, cloud services, and calls.
 

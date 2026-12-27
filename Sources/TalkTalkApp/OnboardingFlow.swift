@@ -55,6 +55,9 @@ final class OnboardingFlowModel {
     /// The probe in flight. A second refresh waits for it instead of resuming without its verdict
     /// (which would use up the Input Monitoring relaunch flag and stay on step 1).
     @ObservationIgnored private var probeTask: Task<Void, Never>?
+    /// "允许…" was pressed for Input Monitoring (in this process or before a relaunch): until the
+    /// grant is visible, the row explains how to add the app to the list by hand.
+    private(set) var inputMonitoringAsked: Bool
     // step 2
     private(set) var assets: [Lang: AssetState] = [:]
     private(set) var speechResources: SpeechResourceSelection
@@ -92,6 +95,7 @@ final class OnboardingFlowModel {
         steps = state.steps
         choosingScenarios = state.choosingScenarios
         selectedScenarios = state.scenarios ?? []
+        inputMonitoringAsked = state.pendingRelaunch == .inputMonitoring
         self.engine = engine
         self.translation = translation
         self.bundleID = bundleID
@@ -320,6 +324,7 @@ final class OnboardingFlowModel {
     func requestInputMonitoring() {
         if CGPreflightListenEventAccess() { Task { await refresh() }; return }
         state.willRelaunch(for: .inputMonitoring)
+        inputMonitoringAsked = true
         if !CGRequestListenEventAccess() {
             NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent")!)
         }
@@ -1055,6 +1060,11 @@ private struct PermissionsStep: View {
                              info: [String(appLocalized: "快捷键只监听、不修改按键。权限由 macOS 管理，可在系统设置中调整。")],
                              status: grant(f.inputMonitoring, denied: false),
                              actionTitle: String(appLocalized: "允许…"), action: model.requestInputMonitoring)
+                    // macOS 27.3 can leave the app out of the list instead of asking (Apple forum 857997).
+                    if model.inputMonitoringAsked, f.inputMonitoring != true {
+                        Text(verbatim: String(appLocalized: "在系统设置的列表里打开 TalkTalk。列表里没有时，点“+”，从“应用程序”中选择 TalkTalk，再重开 TalkTalk。"))
+                            .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    }
                 } header: {
                     SectionHeader(String(appLocalized: "我说话"), symbol: Icon.me)
                 }
