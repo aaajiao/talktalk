@@ -171,11 +171,14 @@ python_ok() {
 # keep using it. install_python and install_venv then work from the downloaded files only.
 PY_STAGE="$ENGINE_HOME/.python.tmp-$$"
 WHEELS="$BUILD_CACHE/wheels"
+PACKAGES_READY=0
 
 run_pip() {
   # run_pip <python3> <pip arguments...>
+  # The download runs in the private CPython, not in a venv: a user's require-virtualenv must not stop it.
   local py="$1"; shift
   /usr/bin/env "PIP_CACHE_DIR=$BUILD_CACHE/pip" PIP_DISABLE_PIP_VERSION_CHECK=1 PIP_NO_INPUT=1 PYTHONNOUSERSITE=1 \
+    PIP_REQUIRE_VIRTUALENV=0 \
     "$py" -I -B -m pip "$@" >&2
 }
 
@@ -188,10 +191,22 @@ prefetch_runtime() {
   [ "$(tt_sha256 "$blk")" = "$TT_BUILD_LOCK_SHA256" ] || tt_die "requirements-build.lock does not match TT_BUILD_LOCK_SHA256"
   if [ "$have_python" = 0 ]; then stage_python; py="$PY_STAGE/python/bin/python3"; fi
   if venv_ok; then return 0; fi
+  # A current venv whose python3 link only dangles until python/ is back needs no packages.
+  if [ "$have_python" = 0 ] && venv_current && [ -L "$VENV_DIR/bin/python3" ]; then return 0; fi
+  fetch_packages "$py"
+}
+
+fetch_packages() {
+  # fetch_packages <python3>
+  # The second attempt ignores the user's pip configuration: a mirror that `pip download` cannot
+  # use must not block the install, and the hashes hold whatever the index.
+  local lock="$ENGINE_SRC/requirements-engine.lock" blk="$ENGINE_SRC/requirements-build.lock"
   tt_event step step "packages" "done" 0 count 1
   /bin/mkdir -p "$WHEELS"
-  run_pip "$py" download --quiet --require-hashes --no-deps --only-binary :all: -d "$WHEELS" -r "$blk" -r "$lock" \
+  run_pip "$1" download --quiet --require-hashes --no-deps --only-binary :all: -d "$WHEELS" -r "$blk" -r "$lock" \
+    || PIP_CONFIG_FILE=/dev/null run_pip "$1" download --quiet --require-hashes --no-deps --only-binary :all: -d "$WHEELS" -r "$blk" -r "$lock" \
     || tt_die "could not download and verify the engine packages"
+  PACKAGES_READY=1
   tt_event step step "packages" "done" 1 count 1
 }
 
@@ -227,12 +242,12 @@ install_python() {
   tt_log "python: installed $TT_PY_VERSION"
 }
 
-venv_ok() {
-  [ -f "$VENV_DIR/.talktalk-venv" ] && [ "$(/bin/cat "$VENV_DIR/.talktalk-venv")" = "$(venv_stamp)" ] && [ -x "$VENV_DIR/bin/python3" ]
-}
+venv_current() { [ -f "$VENV_DIR/.talktalk-venv" ] && [ "$(/bin/cat "$VENV_DIR/.talktalk-venv")" = "$(venv_stamp)" ]; }
+venv_ok() { venv_current && [ -x "$VENV_DIR/bin/python3" ]; }
 
 install_venv() {
   if venv_ok; then tt_log "venv: ok"; return 0; fi
+  [ "$PACKAGES_READY" = 1 ] || fetch_packages "$PY_DIR/bin/python3"
   local lock="$ENGINE_SRC/requirements-engine.lock" blk="$ENGINE_SRC/requirements-build.lock"
   tt_event step step "venv" "done" 0 count 3
   if [ -e "$VENV_DIR" ]; then

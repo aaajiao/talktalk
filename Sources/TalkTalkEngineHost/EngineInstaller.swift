@@ -89,6 +89,7 @@ public struct InstallerProgress: Sendable, Equatable {
     public mutating func apply(_ e: InstallerEvent) {
         switch e {
         case .step(let name, let m, let d, let c):
+            if name != step { file = nil; fileHave = 0; fileTotal = 0 }
             step = name; model = m; stepDone = d; stepCount = c
         case .download(let f, let have, let total, let verified):
             file = f; fileHave = have; fileTotal = total

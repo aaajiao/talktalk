@@ -43,7 +43,7 @@ def covers(version_range, version):
     """GitHub ranges look like ">= 2.0.0, < 2.11.1". True when unreadable: a person has to look."""
     compare = {"<": lambda a, b: a < b, "<=": lambda a, b: a <= b, ">": lambda a, b: a > b,
                ">=": lambda a, b: a >= b, "=": lambda a, b: a == b}
-    clauses = [re.fullmatch(r"\s*(<=|>=|<|>|=)\s*v?(\d[\w.+-]*)\s*", part) for part in (version_range or "").split(",")]
+    clauses = [re.fullmatch(r"\s*(<=|>=|<|>|=)\s*v?(\d+(?:\.\d+)*(?:[-+][\w.+-]*)?)\s*", part) for part in (version_range or "").split(",")]
     return not all(clauses) or all(compare[c[1]](release(version), release(c[2])) for c in clauses)
 
 
@@ -54,7 +54,7 @@ def main():
     hits = []
     answers = fetch("https://api.osv.dev/v1/querybatch", {"queries": [
         {"package": {"name": name, "ecosystem": "PyPI"}, "version": version} for name, version in packages]})["results"]
-    if len(answers) != len(packages):
+    if len(answers) != len(packages) or any(answer.get("next_page_token") for answer in answers):
         raise ValueError("OSV returned an incomplete answer")
     for (name, version), answer in zip(packages, answers):
         hits += [f"{name} {version}: https://osv.dev/vulnerability/{entry['id']}" for entry in answer.get("vulns", [])]
